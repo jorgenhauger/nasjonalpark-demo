@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hardangervidda App Prototype - FINAL FIX</title>
+    <style>
+        :root {
+            --prim-brun: #8A6D56;
+            --bg-beige: #F8F5EE;
+            --kant-grå: #E0DCCD;
+            --tekst-mørk: #333;
+            --blå: #4A90E2;
+            --rød-varsel: #E74C3C;
+            --grønn-anbefalt: #2ECC71;
+            --fiske-blå: #3498db;
+            --jakt-grønn: #27ae60;
+            --hytte-rød: #c0392b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+
+        #mobil-container {
+            width: 360px;
+            height: 720px;
+            background-color: #fff;
+            border: 12px solid #222;
+            border-radius: 35px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        header {
+            background-color: var(--prim-brun);
+            color: #fff;
+            padding: 18px 15px;
+            text-align: center;
+            z-index: 100; /* Alltid øverst */
+        }
+
+        header h1 { margin: 0; font-size: 1.2rem; font-weight: 600; }
+
+        main {
+            flex-grow: 1;
+            position: relative;
+            background-color: var(--bg-beige);
+            z-index: 10;
+        }
+
+        .skjerm {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none; 
+            flex-direction: column;
+            overflow-y: auto;
+            padding-bottom: 80px;
+            box-sizing: border-box;
+            z-index: 20;
+        }
+
+        .skjerm.aktiv { display: flex; }
+
+        /* KART-VISUALISERING */
+        #kart-visual {
+            height: 260px;
+            background-color: #d1e2d1;
+            position: relative;
+            border-bottom: 2px solid var(--kant-grå);
+        }
+
+        #rute-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+        #posisjon {
+            width: 14px; height: 14px;
+            background: var(--blå);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 70%; left: 30%;
+        }
+
+        .map-label {
+            position: absolute;
+            background: rgba(255,255,255,0.9);
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            border: 1px solid var(--kant-grå);
+        }
+
+        .claude-tag { background: var(--grønn-anbefalt); color: white; font-weight: bold; border: none; }
+
+        /* INFOKORT */
+        .info-card {
+            background: #fff;
+            margin: 10px 15px;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--kant-grå);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .label { font-size: 0.7rem; color: #888; text-transform: uppercase; }
+        .value { font-size: 0.95rem; font-weight: 600; display: block; margin: 4px 0; color: var(--tekst-mørk); }
+
+        .btn {
+            background: var(--prim-brun);
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* BUTIKK-DESIGN */
+        .shop-card {
+            display: flex;
+            align-items: center;
+            background: #fff;
+            margin: 10px 15px;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid var(--kant-grå);
+            cursor: pointer;
+        }
+
+        .shop-icon { font-size: 2rem; margin-right: 15px; }
+        .shop-info { flex-grow: 1; }
+        .shop-info h3 { margin: 0; font-size: 1.1rem; }
+        .shop-price { font-weight: bold; background: #f0f0f0; padding: 5px 10px; border-radius: 6px; }
+
+        /* NAVIGASJON (Viktigste fiks her) */
+        nav {
+            position: absolute;
+            bottom: 0; width: 100%;
+            height: 70px;
+            background: #fff;
+            border-top: 1px solid var(--kant-grå);
+            display: flex;
+            z-index: 200; /* Sørger for at menyen alltid er på topp og klikkbar */
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .nav-item.aktiv { color: var(--prim-brun); font-weight: bold; }
+        .nav-icon { font-size: 1.4rem; margin-bottom: 2px; pointer-events: none; }
+
+    </style>
+</head>
+<body>
+
+<div id="mobil-container">
+    <header><h1 id="top-title">Hardangervidda</h1></header>
+
+    <main id="main-content">
+        <div id="skjerm-hjem" class="skjerm aktiv">
+            <div id="kart-visual">
+                <svg id="rute-svg" viewBox="0 0 360 260">
+                    <circle cx="290" cy="80" r="60" fill="rgba(231, 76, 60, 0.15)" stroke="#E74C3C" stroke-dasharray="4"/>
+                    <path d="M 110 180 Q 20 150, 80 80 T 220 50" fill="none" stroke="#2ECC71" stroke-width="4" stroke-linecap="round" stroke-dasharray="8"/>
+                </svg>
+                <div id="posisjon"></div>
+                <div class="map-label claude-tag" style="top:45%; left:15%;">✨ Skånsom rute</div>
+                <div class="map-label" style="top:25%; right:15%;">⚠️ Sone: Villrein</div>
+            </div>
+            <div class="info-card" style="border-left: 4px solid var(--rød-varsel);">
+                <span class="label">🛡️ Beskyttelsestiltak</span>
+                <span class="value">Aktivitet i nærområdet. Følg anbefalt sti for å sikre dyrevelferd.</span>
+            </div>
+            <div class="info-card" style="border-left: 4px solid var(--grønn-anbefalt);">
+                <span class="label">🤖 Claude AI: Miljøstyrt</span>
+                <span class="value">Rute: Villreinsikring Vest</span>
+                <button class="btn" style="background:var(--grønn-anbefalt); margin-top:10px;" onclick="alert('Navigasjon startet.')">Start navigasjon</button>
+            </div>
+        </div>
+
+        <div id="skjerm-kjøp" class="skjerm">
+            <div style="padding: 15px;"><span class="label">Lisenser & Tjenester</span></div>
+            <div class="shop-card" onclick="alert('Lagt i kurv')">
+                <div class="shop-icon">🎣</div>
+                <div class="shop-info"><h3>Fiskekort</h3><p>Statskog-grunn</p></div>
+                <div class="shop-price">100,-</div>
+            </div>
+            <div class="shop-card" onclick="alert('Lagt i kurv')">
+                <div class="shop-icon">🦌</div>
+                <div class="shop-info"><h3>Småviltjakt</h3><p>Rype og hare</p></div>
+                <div class="shop-price">450,-</div>
+            </div>
+            <div class="shop-card" onclick="alert('Lagt i kurv')">
+                <div class="shop-icon">🏠</div>
+                <div class="shop-info"><h3>DNT Hytter</h3><p>Overnatting</p></div>
+                <div class="shop-price">200,-</div>
+            </div>
+        </div>
+
+        <div id="skjerm-vær" class="skjerm" style="align-items:center; justify-content:center; text-align:center;">
+            <div style="font-size:4rem;">☀️</div>
+            <h2>14°C</h2>
+            <p>Strålende vær på Vidda.</p>
+        </div>
+
+        <div id="skjerm-profil" class="skjerm" style="padding:20px; align-items:center;">
+            <div style="width:80px; height:80px; background:#ccc; border-radius:50%; margin-top:20px;"></div>
+            <h3>Ola Nordmann</h3>
+            <p>Vandret: 124 km</p>
+        </div>
+    </main>
+
+    <nav>
+        <div class="nav-item aktiv" onclick="byttSkjerm('hjem', this, 'Hardangervidda')">
+            <span class="nav-icon">🗺️</span>Kart
+        </div>
+        <div class="nav-item" onclick="byttSkjerm('kjøp', this, 'Butikk')">
+            <span class="nav-icon">💳</span>Kjøp
+        </div>
+        <div class="nav-item" onclick="byttSkjerm('vær', this, 'Værvarsel')">
+            <span class="nav-icon">🌤️</span>Vær
+        </div>
+        <div class="nav-item" onclick="byttSkjerm('profil', this, 'Min Profil')">
+            <span class="nav-icon">👤</span>Profil
+        </div>
+    </nav>
+</div>
+
+<script>
+    function byttSkjerm(id, el, tittel) {
+        // Skjul alle
+        document.querySelectorAll('.skjerm').forEach(s => s.style.display = 'none');
+        // Vis valgt
+        document.getElementById('skjerm-' + id).style.display = 'flex';
+        
+        // Styling nav
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('aktiv'));
+        el.classList.add('aktiv');
+
+        // Header tittel
+        document.getElementById('top-title').innerText = tittel;
+    }
+</script>
+
+</body>
+</html>
